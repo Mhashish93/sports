@@ -1,0 +1,375 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-sports-scheduling-api",
+    "name": "Sports Scheduling API",
+    "description": "FastAPI sports scheduling — matches seed data (`python -m app.seed`).\n\n**Auth:** set **`Authorization: Bearer <access_token>`** on each request. Paste Supabase access JWTs into collection variables **`accessTokenAlice`** (coach linked to Alice / Nationals) and **`accessTokenBob`** (coach linked to Bob / City United).\n\n**After re-seed:** coach ids `1`–`2`, team ids `1`–`2`, athlete id `1` (Jamie on both teams). Run **Health** then **Coaches / Me** before mutating.\n\n**Mailpit:** http://localhost:8025 after creating an event on team `1` (Jamie receives email).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8000" },
+    { "key": "accessTokenAlice", "value": "" },
+    { "key": "accessTokenBob", "value": "" },
+    { "key": "teamIdNationals", "value": "1" },
+    { "key": "teamIdCityUnited", "value": "2" },
+    { "key": "athleteIdJamie", "value": "1" },
+    { "key": "eventId", "value": "" },
+    { "key": "scratchTeamId", "value": "" },
+    { "key": "scratchAthleteId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "00 Health (no auth)",
+      "item": [
+        {
+          "name": "GET /health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health"
+          }
+        },
+        {
+          "name": "GET /health/db",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health/db"
+          }
+        },
+        {
+          "name": "GET /api/v1/catalog (no auth)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/catalog"
+          }
+        }
+      ]
+    },
+    {
+      "name": "01 Coach Alice (Nationals)",
+      "item": [
+        {
+          "name": "GET /api/v1/coaches/me",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessTokenAlice}}" }],
+            "url": "{{baseUrl}}/api/v1/coaches/me"
+          }
+        },
+        {
+          "name": "GET /api/v1/voice-jobs",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessTokenAlice}}" }],
+            "url": "{{baseUrl}}/api/v1/voice-jobs?page=1&page_size=20"
+          }
+        },
+        {
+          "name": "GET /api/v1/teams (Alice sees Nationals)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessTokenAlice}}" }],
+            "url": "{{baseUrl}}/api/v1/teams"
+          }
+        },
+        {
+          "name": "GET /api/v1/teams/1 Nationals",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessTokenAlice}}" }],
+            "url": "{{baseUrl}}/api/v1/teams/{{teamIdNationals}}"
+          }
+        },
+        {
+          "name": "PATCH /api/v1/teams/1 (update league)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessTokenAlice}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"league\": \"Egyptian League\",\n  \"sport\": \"Football\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/teams/{{teamIdNationals}}"
+          }
+        },
+        {
+          "name": "GET /api/v1/events (list Alice teams)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessTokenAlice}}" }],
+            "url": "{{baseUrl}}/api/v1/events?page=1&page_size=20"
+          }
+        },
+        {
+          "name": "POST /api/v1/events (practice — emails Jamie via Mailpit)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const j = pm.response.json();",
+                  "  pm.collectionVariables.set('eventId', String(j.id));",
+                  "  console.log('Saved eventId', j.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessTokenAlice}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"team_id\": 1,\n  \"event_type\": \"practice\",\n  \"starts_at\": \"2026-06-15T10:00:00Z\",\n  \"location\": \"Riverside Field\",\n  \"description\": \"Bring cleats and water.\",\n  \"opposing_team\": null,\n  \"idempotency_key\": \"postman-demo-001\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/events"
+          }
+        },
+        {
+          "name": "GET /api/v1/events/{{eventId}}",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessTokenAlice}}" }],
+            "url": "{{baseUrl}}/api/v1/events/{{eventId}}"
+          }
+        },
+        {
+          "name": "PATCH /api/v1/events/{{eventId}}",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessTokenAlice}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"location\": \"Riverside Field — Pitch B\",\n  \"description\": \"Updated from Postman\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/events/{{eventId}}"
+          }
+        },
+        {
+          "name": "POST /api/v1/events (409 duplicate idempotency_key)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessTokenAlice}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"team_id\": 1,\n  \"event_type\": \"competition\",\n  \"starts_at\": \"2026-06-20T15:00:00Z\",\n  \"location\": \"Arena\",\n  \"description\": null,\n  \"opposing_team\": \"City United\",\n  \"idempotency_key\": \"postman-dup-key-002\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/events"
+          }
+        },
+        {
+          "name": "POST /api/v1/teams (scratch — capture id)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const j = pm.response.json();",
+                  "  pm.collectionVariables.set('scratchTeamId', String(j.id));",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessTokenAlice}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Scratch FC\",\n  \"league\": \"Egyptian League\",\n  \"sport\": \"Football\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/teams"
+          }
+        },
+        {
+          "name": "PATCH /api/v1/teams/{{scratchTeamId}}",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessTokenAlice}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Scratch FC Renamed\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/teams/{{scratchTeamId}}"
+          }
+        },
+        {
+          "name": "DELETE /api/v1/teams/{{scratchTeamId}}",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessTokenAlice}}" }],
+            "url": "{{baseUrl}}/api/v1/teams/{{scratchTeamId}}"
+          }
+        },
+        {
+          "name": "DELETE /api/v1/events/{{eventId}} (cleanup)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessTokenAlice}}" }],
+            "url": "{{baseUrl}}/api/v1/events/{{eventId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Coach Bob (City United)",
+      "item": [
+        {
+          "name": "GET /api/v1/coaches/me",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessTokenBob}}" }],
+            "url": "{{baseUrl}}/api/v1/coaches/me"
+          }
+        },
+        {
+          "name": "GET /api/v1/teams (Bob sees City United)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessTokenBob}}" }],
+            "url": "{{baseUrl}}/api/v1/teams"
+          }
+        },
+        {
+          "name": "GET /api/v1/teams/2 City United",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessTokenBob}}" }],
+            "url": "{{baseUrl}}/api/v1/teams/{{teamIdCityUnited}}"
+          }
+        },
+        {
+          "name": "POST /api/v1/events (competition on team 2)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessTokenBob}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"team_id\": 2,\n  \"event_type\": \"competition\",\n  \"starts_at\": \"2026-06-22T13:00:00Z\",\n  \"location\": \"City Stadium\",\n  \"description\": \"League match\",\n  \"opposing_team\": \"Rivals SC\",\n  \"idempotency_key\": \"postman-bob-match-001\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/events"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Athletes (any coach)",
+      "item": [
+        {
+          "name": "GET /api/v1/athletes",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessTokenAlice}}" }],
+            "url": "{{baseUrl}}/api/v1/athletes?page=1&page_size=20"
+          }
+        },
+        {
+          "name": "GET /api/v1/athletes/1 Jamie",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessTokenAlice}}" }],
+            "url": "{{baseUrl}}/api/v1/athletes/{{athleteIdJamie}}"
+          }
+        },
+        {
+          "name": "POST /api/v1/athletes (scratch — on Nationals only)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('scratchAthleteId', String(pm.response.json().id));",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessTokenAlice}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Rookie\",\n  \"email\": \"postman.rookie+test@example.com\",\n  \"position\": \"Goalkeeper\",\n  \"team_ids\": [1]\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/athletes"
+          }
+        },
+        {
+          "name": "PATCH /api/v1/athletes/{{scratchAthleteId}}",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessTokenAlice}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"position\": \"Substitute GK\",\n  \"team_ids\": [1]\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/athletes/{{scratchAthleteId}}"
+          }
+        },
+        {
+          "name": "DELETE /api/v1/athletes/{{scratchAthleteId}}",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessTokenAlice}}" }],
+            "url": "{{baseUrl}}/api/v1/athletes/{{scratchAthleteId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Negative checks",
+      "item": [
+        {
+          "name": "GET /api/v1/teams/2 as Alice (404)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessTokenAlice}}" }],
+            "url": "{{baseUrl}}/api/v1/teams/{{teamIdCityUnited}}"
+          }
+        },
+        {
+          "name": "GET /api/v1/coaches/me without Authorization (401)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/coaches/me"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+services:
+  postgres:
+    image: postgres:16-bookworm
+    container_name: sports-postgres-db
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: sport_user
+      POSTGRES_PASSWORD: sport_password
+      POSTGRES_DB: sport_db
+      POSTGRES_INITDB_ARGS: "--encoding=UTF-8 --lc-collate=C.UTF-8 --lc-ctype=C.UTF-8"
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+    volumes:
+      - sports_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sport_user -d sport_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: sports-mailpit
+    ports:
+      - "8025:8025"
+      - "1025:1025"
+
+  redis:
+    image: redis:7-alpine
+    container_name: sports-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # Plan C: run with `docker compose --profile workers up -d` after `.env` has REDIS_URL + DATABASE_URL + GEMINI_API_KEY.
+  # In-container Redis/Postgres URLs override host-only values from env_file.
+  worker-output:
+    profiles: ["workers"]
+    image: python:3.12-slim-bookworm
+    working_dir: /app
+    volumes:
+      - .:/app
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      DATABASE_URL: postgresql+asyncpg://sport_user:sport_password@postgres:5432/sport_db
+    env_file:
+      - .env
+    command: ["sh", "-c", "pip install --no-cache-dir -q -e . && python -m app.worker_output"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Same in-container URLs as worker-output: host `.env` often uses 127.0.0.1 for Postgres/Redis.
+  ai-wrapper:
+    profiles: ["workers"]
+    image: python:3.12-slim-bookworm
+    working_dir: /app
+    volumes:
+      - .:/app
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      DATABASE_URL: postgresql+asyncpg://sport_user:sport_password@postgres:5432/sport_db
+    env_file:
+      - .env
+    command: ["sh", "-c", "pip install --no-cache-dir -q -e . && python -m ai_wrapper.main"]
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  sports_pg_data:
